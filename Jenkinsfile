@@ -7,6 +7,14 @@ pipeline {
         timestamps()
     }
 
+    parameters {
+        booleanParam(
+            name: 'RUN_INFRASTRUCTURE',
+            defaultValue: false,
+            description: 'Exécuter aussi le provisionnement AWS/EC2, Nginx/HTTPS et le monitoring (opérations plus longues).'
+        )
+    }
+
     environment {
         PATH               = "/home/tahianaluca/.local/bin:${env.PATH}"
         PYTHONPATH         = "/home/tahianaluca/.local/lib/python3.12/site-packages"
@@ -66,6 +74,9 @@ pipeline {
         }
 
         stage('Provisionner le Security Group AWS') {
+            when {
+                expression { params.RUN_INFRASTRUCTURE }
+            }
             steps {
                 withCredentials([
                     string(credentialsId: 'aws-access-key', variable: 'AWS_ACCESS_KEY_ID'),
@@ -77,6 +88,9 @@ pipeline {
         }
 
         stage('Configurer le serveur EC2') {
+            when {
+                expression { params.RUN_INFRASTRUCTURE }
+            }
             steps {
                 withCredentials([
                     sshUserPrivateKey(credentialsId: 'ec2-ssh-key', keyFileVariable: 'SSH_KEY')
@@ -110,6 +124,9 @@ pipeline {
         }
 
         stage('Configurer Nginx et HTTPS') {
+            when {
+                expression { params.RUN_INFRASTRUCTURE }
+            }
             steps {
                 withCredentials([
                     sshUserPrivateKey(credentialsId: 'ec2-ssh-key', keyFileVariable: 'SSH_KEY')
@@ -121,13 +138,17 @@ pipeline {
                 }
             }
         }
+
         stage('Déployer le monitoring') {
+            when {
+                expression { params.RUN_INFRASTRUCTURE }
+            }
             steps {
                 withCredentials([
                     sshUserPrivateKey(credentialsId: 'ec2-ssh-key', keyFileVariable: 'SSH_KEY')
                 ]) {
                     sh '''
-                        ansible-playbook -i ansible/inventory.ini ansible/monitoring.yml \
+                        ansible-playbook -i ansible/inventory.ini ansible/monitoring.yml \\
                           --private-key "$SSH_KEY" -u ubuntu
                     '''
                 }
@@ -140,8 +161,6 @@ pipeline {
             }
         }
     }
-
-
 
     post {
         success { echo 'Tests, validations et déploiement réussis : https://finiova.app' }
