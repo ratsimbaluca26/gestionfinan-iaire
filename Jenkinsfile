@@ -73,19 +73,7 @@ pipeline {
             }
         }
 
-        stage('Provisionner le Security Group AWS') {
-            when {
-                expression { params.RUN_INFRASTRUCTURE }
-            }
-            steps {
-                withCredentials([
-                    string(credentialsId: 'aws-access-key', variable: 'AWS_ACCESS_KEY_ID'),
-                    string(credentialsId: 'aws-access-secret', variable: 'AWS_SECRET_ACCESS_KEY')
-                ]) {
-                    sh 'aws sts get-caller-identity && ansible-playbook -i localhost, ansible/security.yml'
-                }
-            }
-        }
+        
 
         stage('Configurer le serveur EC2') {
             when {
