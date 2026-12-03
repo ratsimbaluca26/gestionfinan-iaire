@@ -1,49 +1,16 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { register } from '../api';
-
-export default function Register({ onLogin }) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [err, setErr] = useState('');
-  const navigate = useNavigate();
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setErr('');
-
-    try {
-      const res = await register({ name, email, password });
-      const { token, user } = res.data;
-      onLogin(user, token);
-      navigate('/');
-    } catch (e) {
-      setErr(e?.response?.data?.error || 'Erreur d’inscription');
-    }
-  };
-
-  return (
-    <form className="card" onSubmit={handleSubmit}>
-      <h2>Inscription</h2>
-
-      <label>
-        Nom
-        <input value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-
-      <label>
-        Email
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      </label>
-
-      <label>
-        Mot de passe
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      </label>
-
-      <div className="err">{err}</div>
-      <button className="btn" type="submit">S’inscrire</button>
-    </form>
-  );
+export default function Register() {
+  const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [phone, setPhone] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false); const navigate = useNavigate();
+  const field = 'mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal text-slate-900 outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100';
+  const submit = async (e) => { e.preventDefault(); setError(''); setNotice(''); setBusy(true); try { const { data } = await register({ name, email: email.trim().toLowerCase(), phone, password }); setNotice(data.message || 'Compte créé. Vérifiez votre Gmail et confirmez votre adresse avant de vous connecter.'); setTimeout(() => navigate('/login'), 7000); } catch (err) { setError(err?.response?.data?.error || 'Erreur d’inscription'); } finally { setBusy(false); } };
+  return <form onSubmit={submit} className="mx-auto mt-8 max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-soft sm:p-9"><p className="text-xs font-bold tracking-[.15em] text-slate-600">ESPACE PERSONNEL</p><h1 className="mt-2 font-sans text-3xl font-bold">Créer un compte</h1><p className="mt-2 text-sm text-slate-500">Une confirmation Gmail est nécessaire pour activer le compte.</p>
+    <label className="mt-7 block text-sm font-semibold text-slate-700">Nom<input className={field} required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+    <label className="mt-4 block text-sm font-semibold text-slate-700">Adresse Gmail<input className={field} type="email" required autoComplete="email" placeholder="nom@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} /><span className="mt-1 text-xs font-normal text-slate-500">Adresse Gmail unique requise.</span></label>
+    <label className="mt-4 block text-sm font-semibold text-slate-700">Numéro de téléphone<input className={field} type="tel" required autoComplete="tel" inputMode="tel" placeholder="034 12 345 67" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+    <label className="mt-4 block text-sm font-semibold text-slate-700">Mot de passe<input className={field} type="password" minLength="6" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /><span className="mt-1 text-xs font-normal text-slate-500">6 caractères minimum</span></label>
+    {error && <p role="alert" className="mt-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-800">{error}</p>}{notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
+    <button disabled={busy} className="mt-6 w-full rounded-xl bg-slate-900 px-4 py-3 font-bold text-white transition hover:bg-slate-700 disabled:opacity-60">{busy ? 'Envoi en cours…' : 'Créer le compte et envoyer le lien'}</button><p className="mt-5 text-center text-sm text-slate-500">Déjà inscrit ? <Link className="font-semibold text-slate-900 hover:underline" to="/login">Se connecter</Link></p>
+  </form>;
 }
