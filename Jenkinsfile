@@ -11,7 +11,7 @@ pipeline {
         booleanParam(
             name: 'RUN_INFRASTRUCTURE',
             defaultValue: false,
-            description: 'Exécuter aussi le provisionnement AWS/EC2, Nginx/HTTPS et le monitoring (opérations plus longues).'
+            description: 'Exécuter aussi le provisionnement AWS/EC2 et la configuration Nginx/HTTPS (opérations ponctuelles ou à relancer si la configuration change).'
         )
     }
 
@@ -64,10 +64,10 @@ pipeline {
                 sh '''
                     set -eu
                     umask 077
-                    printf '%s\\n' \\
-                      'localhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3' \\
-                      '' \\
-                      '[ec2]' \\
+                    printf '%s\n' \
+                      'localhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3' \
+                      '' \
+                      '[ec2]' \
                       "$EC2_HOST" > ansible/inventory.ini
                 '''
             }
@@ -96,7 +96,7 @@ pipeline {
                     sshUserPrivateKey(credentialsId: 'ec2-ssh-key', keyFileVariable: 'SSH_KEY')
                 ]) {
                     sh '''
-                        ansible-playbook -i ansible/inventory.ini ansible/server.yml \\
+                        ansible-playbook -i ansible/inventory.ini ansible/server.yml \
                           --private-key "$SSH_KEY" -u ubuntu
                     '''
                 }
@@ -116,7 +116,7 @@ pipeline {
                     )
                 ]) {
                     sh '''
-                        ansible-playbook -i ansible/inventory.ini ansible/application.yml \\
+                        ansible-playbook -i ansible/inventory.ini ansible/application.yml \
                           --private-key "$SSH_KEY" -u ubuntu
                     '''
                 }
@@ -132,12 +132,17 @@ pipeline {
                     sshUserPrivateKey(credentialsId: 'ec2-ssh-key', keyFileVariable: 'SSH_KEY')
                 ]) {
                     sh '''
-                        ansible-playbook -i ansible/inventory.ini ansible/web.yml \\
+                        ansible-playbook -i ansible/inventory.ini ansible/web.yml \
                           --private-key "$SSH_KEY" -u ubuntu
                     '''
                 }
             }
         }
+
+        /*
+        Étape retirée du pipeline normal : le monitoring est déjà installé
+        directement sur le serveur EC2 et ne doit pas être redéployé à chaque
+        mise à jour de l'application.
 
         stage('Déployer le monitoring') {
             when {
@@ -148,12 +153,13 @@ pipeline {
                     sshUserPrivateKey(credentialsId: 'ec2-ssh-key', keyFileVariable: 'SSH_KEY')
                 ]) {
                     sh '''
-                        ansible-playbook -i ansible/inventory.ini ansible/monitoring.yml \\
+                        ansible-playbook -i ansible/inventory.ini ansible/monitoring.yml \
                           --private-key "$SSH_KEY" -u ubuntu
                     '''
                 }
             }
         }
+        */
 
         stage('Smoke test production') {
             steps {
